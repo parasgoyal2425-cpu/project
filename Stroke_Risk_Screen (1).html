@@ -1,0 +1,429 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Stroke Risk Screen</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700&family=Instrument+Sans:wght@400;500;600&display=swap">
+<style>
+/* Layout: inputs on the left, live score and its drivers on the right; model facts below. */
+
+
+
+:root {
+  --bg: #edf2f5;
+  --surface: #ffffff;
+  --ink: #14212b;
+  --muted: #566774;
+  --line: #d3dde4;
+  --field: #f5f8fa;
+  --primary: #14212b;
+  --on-primary: #ffffff;
+  --up: #c8372d;
+  --down: #2563c9;
+  --ok: #2f8a5b;
+  --warn: #c98712;
+  --bad: #c8372d;
+  --ok-bg: #dcefe4;
+  --warn-bg: #f6e8c8;
+  --bad-bg: #f6d9d6;
+  --font-display: "Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+  --font-body: "Instrument Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0e161c; --surface: #16212a; --ink: #e6eef3; --muted: #93a4b0; --line: #263640;
+    --field: #0f1a21; --primary: #e6eef3; --on-primary: #0e161c;
+    --up: #ff7a6e; --down: #6fa8ff; --ok: #5cc68f; --warn: #e5b04d; --bad: #ff7a6e;
+    --ok-bg: #173a29; --warn-bg: #3b2e12; --bad-bg: #432019;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0e161c; --surface: #16212a; --ink: #e6eef3; --muted: #93a4b0; --line: #263640;
+  --field: #0f1a21; --primary: #e6eef3; --on-primary: #0e161c;
+  --up: #ff7a6e; --down: #6fa8ff; --ok: #5cc68f; --warn: #e5b04d; --bad: #ff7a6e;
+  --ok-bg: #173a29; --warn-bg: #3b2e12; --bad-bg: #432019;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: 15px; line-height: 1.5;
+  padding-block: 28px 56px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+.wrap { max-width: 1080px; margin-inline: auto; display: flex; flex-direction: column; gap: 24px; }
+h1, h2, h3 { font-family: var(--font-display); margin: 0; text-wrap: balance; letter-spacing: -0.01em; }
+h1 { font-size: clamp(1.9rem, 4.5vw, 2.7rem); line-height: 1.05; }
+h2 { font-size: 1.2rem; }
+p { margin: 0; }
+.lead { color: var(--muted); max-width: 62ch; margin-top: 10px; }
+.banner { background: var(--warn-bg); border: 1px solid var(--warn); border-radius: 8px; padding: 10px 14px; font-size: 14px; }
+.grid { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 20px; align-items: start; }
+@media (max-width: 860px) { .grid { grid-template-columns: minmax(0, 1fr); } }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 22px; min-width: 0; }
+.stack { display: flex; flex-direction: column; gap: 18px; }
+
+/* form */
+.field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.field > label, .field > .lab { font-weight: 600; font-size: 14px; }
+.row2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+input[type=number], select {
+  width: 100%; font: inherit; color: var(--ink); background: var(--field); border: 1px solid var(--line);
+  border-radius: 8px; padding: 9px 10px; min-height: 40px;
+}
+input[type=range] { width: 100%; accent-color: var(--primary); }
+.agebox { display: grid; grid-template-columns: 84px minmax(0, 1fr); gap: 12px; align-items: center; }
+.seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; background: var(--field); border: 1px solid var(--line); border-radius: 8px; padding: 3px; gap: 3px; }
+.seg label { position: relative; min-width: 0; }
+.seg input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+.seg span { display: block; text-align: center; padding: 7px 6px; border-radius: 6px; font-size: 14px; color: var(--muted); }
+.seg input:checked + span { background: var(--primary); color: var(--on-primary); font-weight: 600; }
+.seg input:focus-visible + span, input:focus-visible, select:focus-visible { outline: 2px solid var(--down); outline-offset: 2px; }
+.hint { color: var(--muted); font-size: 12.5px; }
+
+/* result */
+.score { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; }
+.big { font-family: var(--font-display); font-weight: 700; font-size: clamp(3rem, 9vw, 4.6rem); line-height: 1; font-variant-numeric: tabular-nums; letter-spacing: -0.03em; }
+.pill { font-weight: 600; font-size: 14px; padding: 4px 12px; border-radius: 999px; }
+.pill.low { background: var(--ok-bg); color: var(--ok); }
+.pill.mod { background: var(--warn-bg); color: var(--warn); }
+.pill.high { background: var(--bad-bg); color: var(--bad); }
+.scale { position: relative; margin-top: 22px; }
+.zones { display: grid; grid-template-columns: 30fr 30fr 40fr; height: 12px; border-radius: 6px; overflow: hidden; gap: 2px; }
+.zones i { display: block; }
+.zones i:nth-child(1) { background: var(--ok); }
+.zones i:nth-child(2) { background: var(--warn); }
+.zones i:nth-child(3) { background: var(--bad); }
+.marker { position: absolute; top: -6px; width: 4px; height: 24px; margin-left: -2px; background: var(--ink); border-radius: 2px; transition: left .25s ease; box-shadow: 0 0 0 2px var(--surface); }
+.ticks { display: grid; grid-template-columns: 30fr 30fr 40fr; margin-top: 6px; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.ticks span:nth-child(2), .ticks span:nth-child(3) { padding-left: 2px; }
+.verdict { margin-top: 18px; }
+
+/* drivers */
+.drivers { list-style: none; margin: 14px 0 0; padding: 0; display: flex; flex-direction: column; gap: 9px; }
+.drv { display: grid; grid-template-columns: minmax(96px, 150px) minmax(0, 1fr) 52px; gap: 10px; align-items: center; font-size: 14px; }
+.drv .nm { min-width: 0; line-height: 1.25; }
+.drv .nm small { display: block; color: var(--muted); font-size: 12px; }
+.track { position: relative; height: 14px; background: var(--field); border-radius: 4px; }
+.track::after { content: ""; position: absolute; left: 50%; top: -2px; bottom: -2px; width: 1px; background: var(--muted); }
+.bar { position: absolute; top: 2px; bottom: 2px; border-radius: 3px; transition: width .25s ease, left .25s ease; }
+.bar.pos { background: var(--up); }
+.bar.neg { background: var(--down); }
+.num { text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; }
+.num.pos { color: var(--up); }
+.num.neg { color: var(--down); }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 18px; margin-top: 12px; font-size: 12.5px; color: var(--muted); }
+.legend b { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; vertical-align: -1px; }
+
+/* model facts */
+.facts { display: grid; grid-template-columns: minmax(0, 6fr) minmax(0, 5fr); gap: 20px; }
+@media (max-width: 860px) { .facts { grid-template-columns: minmax(0, 1fr); } }
+.tablewrap { overflow-x: auto; margin-top: 12px; }
+table { border-collapse: collapse; width: 100%; font-size: 14px; font-variant-numeric: tabular-nums; }
+th, td { text-align: right; padding: 8px 10px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+th:first-child, td:first-child { text-align: left; }
+th { font-weight: 600; color: var(--muted); font-size: 13px; }
+tr.deployed td { font-weight: 600; }
+tr.deployed td:first-child::after { content: " (used here)"; font-weight: 400; color: var(--muted); font-size: 12px; }
+.rank { list-style: none; margin: 12px 0 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.rk { display: grid; grid-template-columns: minmax(0, 170px) minmax(0, 1fr); gap: 10px; align-items: center; font-size: 13.5px; }
+.rk .t { background: var(--field); border-radius: 4px; height: 12px; }
+.rk .t i { display: block; height: 100%; background: var(--primary); border-radius: 4px; }
+.foot { color: var(--muted); font-size: 13px; max-width: 80ch; }
+@media (prefers-reduced-motion: reduce) { .marker, .bar { transition: none; } }
+@media (max-width: 520px) { .drv { grid-template-columns: minmax(80px, 110px) minmax(0, 1fr) 46px; } .rk { grid-template-columns: minmax(0, 120px) minmax(0, 1fr); } }
+</style>
+
+<div class="wrap">
+  <header>
+    <h1>Stroke Risk Screen</h1>
+    <p class="lead">Enter a patient's clinical details to get a stroke risk score and see which factors raise or lower it. Built for pre-screening at primary healthcare centres.</p>
+  </header>
+
+  <div id="synthetic" class="banner" hidden>This model was trained on synthetic data, so the scores are for demonstration. Retrain on the Kaggle Stroke Prediction Dataset and export again to get real results.</div>
+
+  <div class="grid">
+    <form class="card stack" id="form" onsubmit="return false" aria-label="Patient details">
+      <h2>Patient details</h2>
+      <div class="field">
+        <label for="age">Age (years)</label>
+        <div class="agebox">
+          <input type="number" id="age" min="1" max="100" step="1" value="67">
+          <input type="range" id="ageRange" min="1" max="100" step="1" value="67" aria-label="Age slider">
+        </div>
+      </div>
+      <div class="row2">
+        <div class="field"><label for="glucose">Avg glucose (mg/dL)</label><input type="number" id="glucose" min="50" max="300" step="1" value="168"></div>
+        <div class="field"><label for="bmi">BMI</label><input type="number" id="bmi" min="10" max="70" step="0.1" value="29.4"></div>
+      </div>
+      <div class="row2">
+        <div class="field"><span class="lab">Hypertension</span>
+          <div class="seg" role="radiogroup" aria-label="Hypertension"><label><input type="radio" name="hypertension" value="0"><span>No</span></label><label><input type="radio" name="hypertension" value="1" checked><span>Yes</span></label></div></div>
+        <div class="field"><span class="lab">Heart disease</span>
+          <div class="seg" role="radiogroup" aria-label="Heart disease"><label><input type="radio" name="heart" value="0" checked><span>No</span></label><label><input type="radio" name="heart" value="1"><span>Yes</span></label></div></div>
+      </div>
+      <div class="row2">
+        <div class="field"><span class="lab">Gender</span>
+          <div class="seg" role="radiogroup" aria-label="Gender"><label><input type="radio" name="gender" value="Female"><span>Female</span></label><label><input type="radio" name="gender" value="Male" checked><span>Male</span></label></div></div>
+        <div class="field"><span class="lab">Ever married</span>
+          <div class="seg" role="radiogroup" aria-label="Ever married"><label><input type="radio" name="married" value="Yes" checked><span>Yes</span></label><label><input type="radio" name="married" value="No"><span>No</span></label></div></div>
+      </div>
+      <div class="field"><span class="lab">Residence</span>
+        <div class="seg" role="radiogroup" aria-label="Residence type"><label><input type="radio" name="residence" value="Urban" checked><span>Urban</span></label><label><input type="radio" name="residence" value="Rural"><span>Rural</span></label></div></div>
+      <div class="row2">
+        <div class="field"><label for="work">Work type</label>
+          <select id="work"><option value="Private">Private</option><option value="Self-employed">Self-employed</option><option value="Govt_job">Government job</option><option value="children">Child</option><option value="Never_worked">Never worked</option></select></div>
+        <div class="field"><label for="smoking">Smoking status</label>
+          <select id="smoking"><option value="never smoked">Never smoked</option><option value="formerly smoked" selected>Formerly smoked</option><option value="smokes">Smokes</option><option value="Unknown">Unknown</option></select></div>
+      </div>
+      <button type="submit" id="submitBtn" class="submit-btn">
+    Submit Patient Details
+</button>
+
+<p class="hint" id="submitMessage">
+    Click Submit Patient Details to send the information to the backend.
+</p>
+    </form>
+
+    <section class="card" aria-live="polite">
+      <h2>Predicted stroke risk</h2>
+      <p class="hint" id="source" style="margin-top:6px">Checking for the backend…</p>
+      <div class="score" style="margin-top:14px"><div class="big" id="prob">0%</div><span class="pill" id="level">Low</span></div>
+      <div class="scale">
+        <div class="zones"><i></i><i></i><i></i></div>
+        <div class="marker" id="marker" style="left:0%"></div>
+        <div class="ticks"><span>0%</span><span>30%</span><span>60%</span></div>
+      </div>
+      <p class="verdict" id="verdict"></p>
+      <h3 style="margin-top:26px;font-size:1.05rem">What drives this score</h3>
+      <ul class="drivers" id="drivers"></ul>
+      <div class="legend"><span><b style="background:var(--up)"></b>Raises risk</span><span><b style="background:var(--down)"></b>Lowers risk</span><span>Numbers are each factor's effect on the model's log-odds.</span></div>
+    </section>
+  </div>
+
+  <div class="facts">
+    <section class="card">
+      <h2>How the models compared</h2>
+      <p class="hint" style="margin-top:6px">Held-out test set. Strokes are rare, so accuracy alone flatters the model; recall and ROC-AUC matter more.</p>
+      <div class="tablewrap"><table id="metrics"></table></div>
+    </section>
+    <section class="card">
+      <h2>Top risk factors in the data</h2>
+      <p class="hint" style="margin-top:6px">Average SHAP impact across the test set.</p>
+      <ul class="rank" id="rank"></ul>
+    </section>
+  </div>
+  <p class="foot">Educational mini project (Project 89, Brain Stroke Detection Using Traditional Machine Learning). It is a screening aid and not a medical diagnosis. Scores come from a model trained on SMOTE-balanced data, so they run higher than real-world stroke rates and are best read as a relative ranking.</p>
+</div>
+
+<script id="model" type="application/json">{"model_name": "Logistic Regression", "data_source": "kaggle", "features": ["age", "avg_glucose_level", "bmi", "hypertension", "heart_disease", "gender_Female", "gender_Male", "ever_married_No", "ever_married_Yes", "work_type_Govt_job", "work_type_Never_worked", "work_type_Private", "work_type_Self-employed", "work_type_children", "Residence_type_Rural", "Residence_type_Urban", "smoking_status_Unknown", "smoking_status_formerly smoked", "smoking_status_never smoked", "smoking_status_smokes"], "numeric": ["age", "avg_glucose_level", "bmi"], "mean": [43.259368730119895, 105.89508686077806, 28.85077073648153], "scale": [22.639473103315016, 44.671378720779465, 7.7366492354734975], "coef": [2.0459066628437093, 0.1892981544334953, -0.040828642397561773, 0.526956917854308, -0.037706668617260054, 0.09952696439532581, -0.10445267596246266, 0.05680649956188882, -0.06173221112907221, -0.006034743324713843, -0.043508078299221355, 0.150894105734555, -0.2923943213472483, 0.1861173256693349, -0.081825905765235, 0.07690019419804524, -0.13092828697891778, 0.15219018978972748, -0.2779510644759714, 0.2517634500978209], "intercept": -1.4019362283340469, "bg_mean": [-2.0229583715154248e-16, 2.4866605254266414e-16, -3.382010437138047e-16, 0.09469048201614877, 0.05676535356006851, 0.5864937607046734, 0.41350623929532665, 0.3401027648642036, 0.6598972351357965, 0.1291901149987766, 0.003914851969659897, 0.5686322485931, 0.16246635674088575, 0.1357964276975777, 0.4974308783949107, 0.5025691216050893, 0.30242231465622704, 0.17494494739417665, 0.37191093711769024, 0.15072180083190603], "metrics": [{"Model": "Logistic Regression", "Accuracy": 0.737, "Precision": 0.134, "Recall": 0.8, "F1": 0.229, "ROC-AUC": 0.838, "CV ROC-AUC": 0.836}, {"Model": "Random Forest", "Accuracy": 0.909, "Precision": 0.179, "Recall": 0.24, "F1": 0.205, "ROC-AUC": 0.793, "CV ROC-AUC": 0.808}, {"Model": "SVM", "Accuracy": 0.818, "Precision": 0.118, "Recall": 0.42, "F1": 0.184, "ROC-AUC": 0.78, "CV ROC-AUC": 0.792}, {"Model": "Decision Tree", "Accuracy": 0.714, "Precision": 0.124, "Recall": 0.8, "F1": 0.215, "ROC-AUC": 0.761, "CV ROC-AUC": 0.812}, {"Model": "KNN", "Accuracy": 0.709, "Precision": 0.1, "Recall": 0.62, "F1": 0.173, "ROC-AUC": 0.738, "CV ROC-AUC": 0.755}], "ranking": [{"feature": "age", "value": 1.716}, {"feature": "avg_glucose_level", "value": 0.1467}, {"feature": "smoking_status_never smoked", "value": 0.1293}, {"feature": "hypertension", "value": 0.0963}, {"feature": "work_type_Self-employed", "value": 0.0774}, {"feature": "work_type_Private", "value": 0.0736}, {"feature": "smoking_status_smokes", "value": 0.0677}, {"feature": "smoking_status_Unknown", "value": 0.0552}]}</script>
+<script>
+(function () {
+  var M = JSON.parse(document.getElementById('model').textContent);
+  var GROUPS = ['gender', 'ever_married', 'work_type', 'Residence_type', 'smoking_status'];
+  var LABELS = { age: 'Age', avg_glucose_level: 'Glucose level', bmi: 'BMI', hypertension: 'Hypertension', heart_disease: 'Heart disease',
+    gender: 'Gender', ever_married: 'Ever married', work_type: 'Work type', Residence_type: 'Residence', smoking_status: 'Smoking' };
+  var $ = function (id) { return document.getElementById(id); };
+  var checked = function (name) { return document.querySelector('input[name="' + name + '"]:checked').value; };
+
+  if (M.data_source !== 'kaggle') $('synthetic').hidden = false;
+
+  function num(id, lo, hi, dflt) {
+    var v = parseFloat($(id).value);
+    if (!isFinite(v)) return dflt;
+    return Math.min(hi, Math.max(lo, v));
+  }
+  function read() {
+    return {
+      age: num('age', 1, 100, 50), avg_glucose_level: num('glucose', 50, 300, 105), bmi: num('bmi', 10, 70, 27),
+      hypertension: +checked('hypertension'), heart_disease: +checked('heart'),
+      gender: checked('gender'), ever_married: checked('married'), work_type: $('work').value,
+      Residence_type: checked('residence'), smoking_status: $('smoking').value
+    };
+  }
+  function groupOf(f) {
+    for (var i = 0; i < GROUPS.length; i++) if (f.indexOf(GROUPS[i] + '_') === 0) return GROUPS[i];
+    return f;
+  }
+  function valueText(key, inp) {
+    var v = inp[key];
+    if (key === 'age') return v + ' years';
+    if (key === 'avg_glucose_level') return v + ' mg/dL';
+    if (key === 'bmi') return String(v);
+    if (key === 'hypertension' || key === 'heart_disease') return v ? 'Yes' : 'No';
+    return String(v);
+  }
+  function predict(inp) {
+    var logit = M.intercept, contrib = {};
+    M.features.forEach(function (f, i) {
+      var x, ni = M.numeric.indexOf(f);
+      if (ni >= 0) x = (inp[f] - M.mean[ni]) / M.scale[ni];
+      else if (f === 'hypertension' || f === 'heart_disease') x = inp[f];
+      else { var g = groupOf(f); x = (f === g + '_' + inp[g]) ? 1 : 0; }
+      logit += M.coef[i] * x;
+      var k = groupOf(f);
+      contrib[k] = (contrib[k] || 0) + M.coef[i] * (x - M.bg_mean[i]);
+    });
+    return { prob: 1 / (1 + Math.exp(-logit)), contrib: contrib };
+  }
+
+  // draws the score, the meter, the factor bars and the sentence under the meter
+  function draw(p, rows, inp) {
+    $('prob').textContent = (p * 100).toFixed(1) + '%';
+    var lvl = p < 0.3 ? ['Low', 'low'] : p < 0.6 ? ['Moderate', 'mod'] : ['High', 'high'];
+    var pill = $('level'); pill.textContent = lvl[0] + ' risk'; pill.className = 'pill ' + lvl[1];
+    $('marker').style.left = (p * 100) + '%';
+
+    var maxAbs = Math.max(0.6, Math.abs(rows[0].v));
+    $('drivers').innerHTML = rows.slice(0, 8).map(function (row) {
+      var w = Math.abs(row.v) / maxAbs * 50, pos = row.v >= 0;
+      var style = pos ? 'left:50%;width:' + w + '%' : 'left:' + (50 - w) + '%;width:' + w + '%';
+      return '<li class="drv"><div class="nm">' + LABELS[row.k] + '<small>' + valueText(row.k, inp) + '</small></div>' +
+        '<div class="track"><div class="bar ' + (pos ? 'pos' : 'neg') + '" style="' + style + '"></div></div>' +
+        '<div class="num ' + (pos ? 'pos' : 'neg') + '">' + (pos ? '+' : '−') + Math.abs(row.v).toFixed(2) + '</div></li>';
+    }).join('');
+
+    var ups = rows.filter(function (x) { return x.v > 0.05; }).slice(0, 2).map(function (x) { return LABELS[x.k].toLowerCase(); });
+    var downs = rows.filter(function (x) { return x.v < -0.05; }).slice(0, 1).map(function (x) { return LABELS[x.k].toLowerCase(); });
+    var msg = ups.length ? 'The score is pushed up mainly by ' + ups.join(' and ') + '.' : 'No single factor pushes the score up noticeably.';
+    if (downs.length) msg += ' ' + downs[0].charAt(0).toUpperCase() + downs[0].slice(1) + ' pulls it down.';
+    $('verdict').textContent = msg;
+  }
+
+  // factors sorted by size of effect
+  function toRows(contrib) {
+    return Object.keys(contrib).map(function (k) { return { k: k, v: contrib[k] }; })
+      .sort(function (a, b) { return Math.abs(b.v) - Math.abs(a.v); });
+  }
+
+  // The page always calculates the score itself, so it shows something straight away.
+  // If the backend answers, its score replaces the local one.
+  function render() {
+    var inp = read(), r = predict(inp);
+    draw(r.prob, toRows(r.contrib), inp);
+    askServer(inp);
+  }
+
+  // ---- backend connection ----
+  // Opened from the Flask server (python backend/app.py) the page uses /api on the same address.
+  // Opened as a plain file it tries http://127.0.0.1:5000. With no server it keeps working offline.
+  var API = location.protocol === 'file:'
+    ? 'http://127.0.0.1:5000'
+    : window.location.origin;
+  var online = false, requestNumber = 0, waitTimer = null;
+
+  function setSource(text) { $('source').textContent = text; }
+
+  function fetchWithTimeout(url, options, ms) {
+    var controller = typeof AbortController === 'function' ? new AbortController() : null;
+    var timer = setTimeout(function () { if (controller) controller.abort(); }, ms);
+    options = options || {};
+    if (controller) options.signal = controller.signal;
+    return fetch(url, options).then(
+      function (res) { clearTimeout(timer); return res; },
+      function (err) { clearTimeout(timer); throw err; }
+    );
+  }
+
+  function checkBackend() {
+    fetchWithTimeout(API + '/api/health', {}, 2500)
+      .then(function (res) { return res.json(); })
+      .then(function (info) {
+        online = info.status === 'ok';
+        if (online) {
+          setSource('Score from the backend server (' + info.model + ').');
+          askServer(read());
+        }
+      })
+      .catch(function () {
+        online = false;
+        setSource('Backend not reachable, so the score is calculated in the browser. Start it with: python backend/app.py, then refresh.');
+      });
+  }
+
+  function askServer(inp) {
+    if (!online) return;
+    clearTimeout(waitTimer);
+    var mine = ++requestNumber;
+    // wait a moment so dragging the age slider does not send a request for every step
+    waitTimer = setTimeout(function () {
+      fetchWithTimeout(API + '/api/predict', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(inp)
+      }, 4000)
+        .then(function (res) { return res.json().then(function (body) { return { ok: res.ok, body: body }; }); })
+        .then(function (reply) {
+          if (mine !== requestNumber) return;          // a newer request is already on its way
+          if (!reply.ok || !reply.body.factors) throw new Error('unusable reply');
+          var contrib = {};
+          reply.body.factors.forEach(function (f) { contrib[f.factor] = f.effect; });
+          draw(reply.body.probability, toRows(contrib), inp);
+          setSource('Score from the backend server (' + reply.body.model + ').');
+        })
+        .catch(function () {
+          if (mine !== requestNumber) return;
+          online = false;
+          setSource('The backend stopped answering, so the score is calculated in the browser.');
+          setTimeout(checkBackend, 5000);               // try again in a few seconds
+        });
+    }, 120);
+  }
+
+  // metrics + ranking
+  var best = M.model_name;
+  $('metrics').innerHTML = '<thead><tr><th>Model</th><th>Accuracy</th><th>Precision</th><th>Recall</th><th>F1</th><th>ROC-AUC</th></tr></thead><tbody>' +
+    M.metrics.map(function (m) {
+      return '<tr class="' + (m.Model === best ? 'deployed' : '') + '"><td>' + m.Model + '</td><td>' + m.Accuracy.toFixed(3) + '</td><td>' + m.Precision.toFixed(3) +
+        '</td><td>' + m.Recall.toFixed(3) + '</td><td>' + m.F1.toFixed(3) + '</td><td>' + m['ROC-AUC'].toFixed(3) + '</td></tr>';
+    }).join('') + '</tbody>';
+  var mx = Math.max.apply(null, M.ranking.map(function (r) { return r.value; }));
+  $('rank').innerHTML = M.ranking.map(function (r) {
+    return '<li class="rk"><span>' + r.feature.replace(/_/g, ' ') + '</span><div class="t"><i style="width:' + (r.value / mx * 100) + '%"></i></div></li>';
+  }).join('');
+
+  // wiring
+
+  // Submit patient details to backend
+$('form').addEventListener('submit', function (event) {
+    event.preventDefault();
+
+    var patientData = read();
+
+    $('submitMessage').textContent = 'Submitting patient details...';
+
+    fetch(API + '/api/predict', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json'
+        },
+        body: JSON.stringify(patientData)
+    })
+    .then(function (response) {
+        return response.json().then(function (data) {
+            if (!response.ok) {
+                throw new Error(data.error || 'Prediction failed');
+            }
+            return data;
+        });
+    })
+    .then(function (data) {
+        $('submitMessage').textContent =
+            'Successfully submitted! Prediction received from backend.';
+    })
+    .catch(function (error) {
+        $('submitMessage').textContent =
+            'Error: ' + error.message;
+    });
+});
+  $('ageRange').addEventListener('input', function () { $('age').value = this.value; render(); });
+  $('age').addEventListener('input', function () { var v = parseFloat(this.value); if (isFinite(v)) $('ageRange').value = Math.min(100, Math.max(1, v)); render(); });
+  $('form').addEventListener('input', render);
+  $('form').addEventListener('change', render);
+  render();
+  checkBackend();
+})();
+</script>
+
+</body></html>
